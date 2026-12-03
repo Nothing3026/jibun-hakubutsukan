@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>私設 自分博物館｜SNSに出せない作品の収蔵庫</title>
+<meta name="description" content="SNSに放流すると頭がおかしい人に見える作品だけを収蔵する、個人運営の私設博物館。背景は実写の水槽です。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --room:#030b12;
+  --water:#04121f;
+  --text:#eef8fb;
+  --text-dim:#a9c3ce;
+  --aqua:#bfe9f5;
+  --pink:#f2b8d0;
+  --panel:rgba(4,15,25,0.84);
+  --panel-line:rgba(191,233,245,0.20);
+  --panel-line-soft:rgba(191,233,245,0.10);
+
+  --step-0:clamp(0.95rem, 0.9rem + 0.28vw, 1.06rem);
+  --step-1:clamp(1.15rem, 1.05rem + 0.5vw, 1.4rem);
+  --step-2:clamp(1.4rem, 1.2rem + 1.05vw, 2.05rem);
+  --step-3:clamp(2.05rem, 1.45rem + 3.1vw, 4.15rem);
+  --gap:clamp(1.8rem, 1rem + 3.2vw, 4.4rem);
+  --font-display:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;
+  --font-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--room);
+  color:var(--text);
+  font-family:var(--font-body);
+  font-size:var(--step-0);
+  line-height:1.95;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+
+/* ================= 水槽（固定背景） ================= */
+.tank{
+  position:fixed;
+  inset:0;
+  z-index:0;
+  overflow:hidden;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 40%, #0a2740 0%, transparent 70%),
+    var(--room);
+}
+
+/* 写真本体：ゆっくり寄って引く */
+.tank-photo{
+  position:absolute;
+  inset:-8%;
+  background-image:url("assets/tank.jpg");
+  background-size:cover;
+  background-position:50% 46%;
+  animation:kenburns 110s ease-in-out infinite alternate;
+  -webkit-mask-image:radial-gradient(ellipse 82% 88% at 50% 46%, #000 34%, rgba(0,0,0,.85) 58%, transparent 86%);
+  mask-image:radial-gradient(ellipse 82% 88% at 50% 46%, #000 34%, rgba(0,0,0,.85) 58%, transparent 86%);
+}
+
+/* 光の揺らぎ（同じ写真をぼかしてスクリーン合成） */
+.shimmer{
+  position:absolute;
+  inset:-10%;
+  background-image:url("assets/tank.jpg");
+  background-size:cover;
+  background-position:50% 46%;
+  mix-blend-mode:screen;
+  filter:blur(26px) saturate(130%);
+  will-change:transform;
+}
+.shimmer.a{
+  opacity:.26;
+  -webkit-mask-image:radial-gradient(ellipse 34% 26% at 32% 28%, #000, transparent 72%);
+  mask-image:radial-gradient(ellipse 34% 26% at 32% 28%, #000, transparent 72%);
+  animation:sweepA 38s ease-in-out infinite alternate;
+}
+.shimmer.b{
+  opacity:.20;
+  -webkit-mask-image:radial-gradient(ellipse 28% 22% at 68% 66%, #000, transparent 74%);
+  mask-image:radial-gradient(ellipse 28% 22% at 68% 66%, #000, transparent 74%);
+  animation:sweepB 52s ease-in-out infinite alternate;
+}
+
+/* 水面から落ちる光の筋 */
+.rays{
+  position:absolute;
+  inset:-30% -20%;
+  background:repeating-linear-gradient(100deg,
+    rgba(170,235,255,.075) 0 1.5px,
+    transparent 1.5px 84px);
+  filter:blur(5px);
+  animation:raysway 40s ease-in-out infinite alternate;
+}
+.rays.two{
+  background:repeating-linear-gradient(95deg,
+    rgba(215,250,255,.05) 0 1px,
+    transparent 1px 138px);
+  animation-duration:31s;
+  animation-direction:alternate-reverse;
+}
+
+/* 浮遊する光の粒 */
+.motes i{
+  position:absolute;
+  left:var(--l);
+  top:var(--t);
+  width:var(--s);
+  height:var(--s);
+  border-radius:50%;
+  background:rgba(224,250,255,.9);
+  box-shadow:0 0 10px 2px rgba(170,235,255,.55);
+  opacity:0;
+  animation:float var(--d) ease-in-out infinite alternate;
+  animation-delay:var(--dl);
+}
+
+/* 泡 */
+.bubbles i{
+  position:absolute;
+  left:var(--l);
+  bottom:-8vh;
+  width:var(--s);
+  height:var(--s);
+  border-radius:50%;
+  background:rgba(220,250,255,.9);
+  box-shadow:0 0 7px rgba(190,245,255,.7);
+  opacity:0;
+  animation:rise var(--d) linear infinite;
+  animation-delay:var(--dl);
+}
+
+/* 可読性のためのスクリム */
+
+/* ================= 共生クラゲ（写真に重ねる） ================= */
+.jellies{
+  position:absolute;
+  inset:-8%;
+  -webkit-mask-image:radial-gradient(ellipse 82% 88% at 50% 46%, #000 30%, rgba(0,0,0,.9) 56%, transparent 84%);
+  mask-image:radial-gradient(ellipse 82% 88% at 50% 46%, #000 30%, rgba(0,0,0,.9) 56%, transparent 84%);
+}
+.jelly{
+  position:absolute;
+  left:var(--x);
+  top:var(--y);
+  width:var(--w);
+  opacity:var(--op);
+  filter:blur(var(--bl));
+  animation:jdrift var(--dur) ease-in-out infinite alternate;
+  will-change:transform;
+}
+.jelly .body{
+  position:relative;
+  animation:jpulse var(--pdur) ease-in-out infinite;
+  transform-origin:50% 34%;
+}
+.bell{
+  position:relative;
+  width:100%;
+  padding-top:54%;
+  border-radius:50% 50% 42% 42% / 70% 70% 30% 30%;
+  background:
+    radial-gradient(ellipse 60% 46% at 50% 18%, rgba(255,246,247,.72), rgba(214,238,250,.30) 48%, rgba(170,215,240,.07) 78%),
+    radial-gradient(ellipse 42% 30% at 32% 26%, rgba(255,255,255,.34), transparent 70%);
+  box-shadow:
+    inset 0 -12px 22px -10px rgba(255,226,232,.50),
+    inset 0 1px 0 rgba(255,255,255,.42),
+    0 0 52px rgba(150,220,250,.16);
+  border-top:1px solid rgba(255,250,252,.40);
+}
+/* 傘の放射ライン（ミズクラゲっぽさ） */
+.bell::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background:repeating-conic-gradient(from 0deg at 50% 96%,
+    rgba(255,214,198,.20) 0 1.1deg,
+    transparent 1.1deg 8.5deg);
+  -webkit-mask-image:radial-gradient(ellipse 74% 66% at 50% 42%, transparent 26%, #000 62%);
+  mask-image:radial-gradient(ellipse 74% 66% at 50% 42%, transparent 26%, #000 62%);
+  opacity:.85;
+}
+.bell::after{
+  content:"";
+  position:absolute;
+  left:16%;
+  right:16%;
+  bottom:5%;
+  height:24%;
+  border-radius:50%;
+  background:radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.24), transparent 72%);
+}
+.tents{
+  position:absolute;
+  top:50%;
+  left:0;
+  width:100%;
+  height:0;
+}
+.tents i{
+  position:absolute;
+  top:0;
+  left:var(--l);
+  width:2px;
+  height:var(--len);
+  border-radius:2px;
+  background:linear-gradient(to bottom, rgba(238,250,255,.58), rgba(226,244,255,.18) 56%, transparent);
+  transform-origin:top center;
+  animation:jsway var(--sd) ease-in-out infinite alternate;
+  animation-delay:var(--dl);
+  filter:blur(.4px);
+}
+.tents i:nth-child(even){width:1px;opacity:.8}
+
+@keyframes jdrift{
+  0%{transform:translate3d(0,0,0) rotate(-2deg)}
+  40%{transform:translate3d(22px,-26px,0) rotate(1.4deg)}
+  75%{transform:translate3d(-14px,-6px,0) rotate(-.6deg)}
+  100%{transform:translate3d(-26px,18px,0) rotate(1.8deg)}
+}
+@keyframes jpulse{
+  0%,100%{transform:scale(1,1)}
+  40%{transform:scale(1.06,.92) translateY(2px)}
+  68%{transform:scale(.96,1.06) translateY(-2px)}
+}
+@keyframes jsway{
+  0%{transform:rotate(-5.5deg) scaleY(1)}
+  100%{transform:rotate(5.5deg) scaleY(1.09)}
+}
+
+.scrim{
+  position:absolute;
+  inset:0;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 42%, transparent 30%, rgba(2,9,15,.55) 100%),
+    linear-gradient(180deg, rgba(3,11,18,.62) 0%, rgba(3,11,18,.22) 22%, rgba(3,11,18,.30) 60%, rgba(3,11,18,.86) 100%);
+}
+
+@keyframes kenburns{
+  0%{transform:scale(1.04) translate3d(-1.2%, 1%, 0)}
+  50%{transform:scale(1.10) translate3d(.6%, -.6%, 0)}
+  100%{transform:scale(1.16) translate3d(2%, -2.2%, 0)}
+}
+@keyframes sweepA{
+  0%{transform:translate3d(-3%, 2%, 0) scale(1)}
+  100%{transform:translate3d(4%, -3%, 0) scale(1.06)}
+}
+@keyframes sweepB{
+  0%{transform:translate3d(3%, -2%, 0) scale(1.04)}
+  100%{transform:translate3d(-4%, 3%, 0) scale(1)}
+}
+@keyframes raysway{
+  0%{transform:skewX(-6deg) translateX(-4%)}
+  100%{transform:skewX(-2deg) translateX(5%)}
+}
+@keyframes float{
+  0%{transform:translate3d(0,0,0) scale(.7);opacity:0}
+  30%{opacity:.85}
+  100%{transform:translate3d(var(--dx), var(--dy), 0) scale(1.1);opacity:0}
+}
+@keyframes rise{
+  0%{transform:translate(0,0) scale(.55);opacity:0}
+  8%{opacity:var(--o)}
+  86%{opacity:var(--o)}
+  100%{transform:translate(var(--dx),-110vh) scale(1);opacity:0}
+}
+
+/* ================= 本文 ================= */
+.wrap{position:relative;z-index:1}
+
+.shell{
+  width:100%;
+  max-width:76rem;
+  margin-inline:auto;
+  padding-inline:clamp(1.1rem, 0.5rem + 3vw, 3rem);
+}
+.narrow{max-width:42rem}
+
+.hero{
+  min-height:min(92vh, 820px);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  padding-block:clamp(4rem, 11vw, 10rem) clamp(3rem, 6vw, 5rem);
+}
+.eyebrow{
+  font-size:0.67rem;
+  letter-spacing:0.36em;
+  text-transform:uppercase;
+  color:var(--aqua);
+  font-weight:700;
+  margin:0 0 1.7rem;
+  display:flex;
+  align-items:center;
+  gap:0.9rem;
+  flex-wrap:wrap;
+  text-shadow:0 1px 14px rgba(2,10,18,.95), 0 0 22px rgba(120,215,255,.5);
+}
+.eyebrow::after{
+  content:"";
+  height:1px;
+  flex:1 1 3rem;
+  min-width:2rem;
+  background:linear-gradient(90deg, rgba(191,233,245,.6), transparent);
+}
+h1{
+  font-family:var(--font-display);
+  font-weight:800;
+  font-size:var(--step-3);
+  line-height:1.1;
+  letter-spacing:-0.012em;
+  margin:0;
+  text-shadow:
+    0 2px 6px rgba(2,10,18,.95),
+    0 8px 44px rgba(2,10,18,.9),
+    0 0 100px rgba(70,180,225,.30);
+}
+h1 .small{
+  display:block;
+  font-size:0.285em;
+  letter-spacing:0.42em;
+  font-weight:600;
+  color:var(--text-dim);
+  margin-top:1.1rem;
+  line-height:1.6;
+  text-shadow:0 2px 18px rgba(2,10,18,1);
+}
+.thesis{
+  margin:clamp(1.7rem,3.4vw,2.6rem) 0 0;
+  font-size:var(--step-1);
+  line-height:1.85;
+  max-width:32em;
+  font-family:var(--font-display);
+  font-weight:600;
+  text-shadow:0 2px 6px rgba(2,10,18,.95), 0 4px 30px rgba(2,10,18,.95);
+}
+.thesis em{
+  font-style:normal;
+  color:var(--aqua);
+  border-bottom:1px solid rgba(191,233,245,.45);
+  padding-bottom:.06em;
+  text-shadow:0 0 8px rgba(2,10,18,1), 0 0 28px rgba(110,215,255,.6);
+}
+.hero-meta{
+  margin-top:clamp(2rem,4vw,3rem);
+  display:flex;
+  flex-wrap:wrap;
+  gap:0.5rem 2.1rem;
+  font-size:0.76rem;
+  letter-spacing:0.16em;
+  color:var(--text-dim);
+  border-top:1px solid rgba(191,233,245,.28);
+  padding-top:1.05rem;
+  max-width:36rem;
+  text-shadow:0 1px 12px rgba(2,10,18,1);
+}
+.hero-meta span{white-space:nowrap}
+.hero-meta b{color:var(--text);font-weight:700}
+
+/* 節 */
+.room{padding-block:var(--gap)}
+.room-head{
+  display:flex;
+  align-items:baseline;
+  gap:1rem;
+  margin-bottom:clamp(1.4rem,2.5vw,2.2rem);
+  flex-wrap:wrap;
+}
+.room-no{
+  font-size:0.66rem;
+  letter-spacing:0.3em;
+  color:var(--aqua);
+  font-weight:700;
+  white-space:nowrap;
+  text-shadow:0 1px 12px rgba(2,10,18,1), 0 0 18px rgba(120,215,255,.5);
+}
+h2{
+  font-family:var(--font-display);
+  font-size:var(--step-2);
+  font-weight:600;
+  line-height:1.4;
+  margin:0;
+  text-shadow:0 2px 6px rgba(2,10,18,.95), 0 4px 26px rgba(2,10,18,.95);
+}
+.room-note{
+  margin:0 0 0 auto;
+  font-size:0.73rem;
+  letter-spacing:0.12em;
+  color:var(--text-dim);
+  align-self:flex-end;
+  text-shadow:0 1px 12px rgba(2,10,18,1);
+}
+
+/* ガラス板 */
+.glass{
+  background:var(--panel);
+  border:1px solid var(--panel-line);
+  backdrop-filter:blur(18px) saturate(122%);
+  -webkit-backdrop-filter:blur(18px) saturate(122%);
+  padding:clamp(1.4rem, 3vw, 2.8rem);
+  box-shadow:
+    inset 0 1px 0 rgba(200,245,255,.10),
+    0 30px 70px -44px rgba(0,0,0,1);
+}
+.greeting p{margin:0 0 1.12rem}
+.greeting p:last-of-type{margin-bottom:0}
+.greeting .lead{
+  font-family:var(--font-display);
+  font-size:var(--step-1);
+  font-weight:600;
+  line-height:1.85;
+  margin-bottom:1.55rem;
+}
+.greeting .drop{
+  float:left;
+  font-family:var(--font-display);
+  font-weight:800;
+  font-size:3.1em;
+  line-height:0.85;
+  padding:0.08em 0.18em 0.02em 0;
+  color:var(--aqua);
+  text-shadow:0 0 34px rgba(120,225,255,.6);
+}
+.greeting b{color:var(--text);font-weight:700}
+.sign{
+  margin-top:1.8rem;
+  padding-top:1.05rem;
+  border-top:1px solid var(--panel-line-soft);
+  font-size:0.78rem;
+  letter-spacing:0.12em;
+  color:var(--text-dim);
+  display:flex;
+  justify-content:space-between;
+  gap:1rem;
+  flex-wrap:wrap;
+}
+
+/* 作品 */
+.work{
+  display:grid;
+  grid-template-columns:minmax(0,1.1fr) minmax(0,0.9fr);
+  gap:clamp(1.3rem, 2.2vw, 2.6rem);
+  align-items:end;
+  padding:clamp(1.2rem, 2.4vw, 2rem);
+  background:linear-gradient(180deg, rgba(5,20,32,.86), rgba(3,12,20,.92));
+  border:1px solid var(--panel-line);
+  backdrop-filter:blur(16px) saturate(115%);
+  -webkit-backdrop-filter:blur(16px) saturate(115%);
+  box-shadow:
+    inset 0 1px 0 rgba(200,245,255,.09),
+    0 36px 80px -46px rgba(0,0,0,1);
+}
+.work + .work{margin-top:clamp(1.2rem, 2.4vw, 2rem)}
+.work:nth-of-type(2){
+  grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);
+}
+.work:nth-of-type(2) .frame{order:2}
+.work:nth-of-type(2) .plate{order:1}
+
+.frame{
+  margin:0;
+  padding:clamp(0.5rem,1.2vw,0.9rem);
+  background:rgba(2,10,18,.55);
+  border:1px solid rgba(191,233,245,.16);
+  box-shadow:0 0 0 1px rgba(4,20,32,.9), 0 22px 46px -30px rgba(0,0,0,1);
+  position:relative;
+}
+.frame::after{
+  content:"";
+  position:absolute;
+  inset:clamp(0.5rem,1.2vw,0.9rem);
+  border:1px solid rgba(191,233,245,.20);
+  pointer-events:none;
+}
+.frame button{
+  display:block;
+  width:100%;
+  padding:0;
+  border:0;
+  background:none;
+  cursor:zoom-in;
+  line-height:0;
+  position:relative;
+  z-index:1;
+}
+.frame img{display:block;width:100%;height:auto}
+.frame button:focus-visible{outline:2px solid var(--aqua);outline-offset:4px}
+
+.plate{padding-bottom:0.3rem}
+.plate-no{
+  font-size:0.65rem;
+  letter-spacing:0.28em;
+  color:var(--aqua);
+  font-weight:700;
+  margin:0 0 0.7rem;
+}
+.plate h3{
+  font-family:var(--font-display);
+  font-size:var(--step-1);
+  font-weight:600;
+  margin:0 0 0.15rem;
+  line-height:1.5;
+}
+.plate .sub{
+  font-size:0.78rem;
+  color:var(--text-dim);
+  letter-spacing:0.06em;
+  margin:0 0 1.05rem;
+}
+.spec{
+  margin:0 0 1.05rem;
+  padding:0;
+  display:grid;
+  grid-template-columns:auto 1fr;
+  gap:0.32rem 1.1rem;
+  font-size:0.76rem;
+  line-height:1.7;
+  border-top:1px solid var(--panel-line-soft);
+  border-bottom:1px solid var(--panel-line-soft);
+  padding-block:0.8rem;
+}
+.spec dt{color:var(--text-dim);letter-spacing:0.1em;white-space:nowrap}
+.spec dd{margin:0}
+.caption{font-size:0.89rem;line-height:1.95;margin:0;color:#d9ebf2}
+
+/* 収蔵庫 */
+.store{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(148px,1fr));
+  gap:clamp(0.9rem,1.6vw,1.4rem);
+  margin-top:0.6rem;
+}
+.slot{
+  aspect-ratio:1;
+  border:1px dashed rgba(191,233,245,.28);
+  background:linear-gradient(180deg, rgba(8,30,44,.45), rgba(3,12,20,.72));
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  padding:clamp(0.7rem,1.5vw,1rem);
+  gap:0.15rem;
+}
+.slot .n{font-size:0.62rem;letter-spacing:0.26em;color:var(--aqua);font-weight:700}
+.slot .t{font-family:var(--font-display);font-size:0.84rem;color:var(--text-dim);line-height:1.5}
+.slot-note{margin:1.2rem 0 0;font-size:0.8rem;color:var(--text-dim);text-shadow:0 1px 10px rgba(2,10,18,1)}
+
+
+/* 付属 創作研究所 */
+.annex{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:clamp(1rem,2.4vw,2.2rem);
+  align-items:center;
+  padding:clamp(1.3rem,2.8vw,2.2rem);
+  background:linear-gradient(180deg, rgba(5,20,32,.86), rgba(3,12,20,.92));
+  border:1px solid var(--panel-line);
+  backdrop-filter:blur(16px) saturate(115%);
+  -webkit-backdrop-filter:blur(16px) saturate(115%);
+  box-shadow:inset 0 1px 0 rgba(200,245,255,.09), 0 36px 80px -46px rgba(0,0,0,1);
+}
+.annex h3{
+  font-family:var(--font-display);
+  font-size:var(--step-1);
+  font-weight:600;
+  margin:0 0 .35rem;
+  line-height:1.5;
+}
+.annex p{
+  margin:0;
+  font-size:.86rem;
+  line-height:1.95;
+  color:#d3e6ee;
+  max-width:44em;
+}
+.annex .go{
+  display:inline-flex;
+  align-items:center;
+  gap:.55rem;
+  font-size:.84rem;
+  letter-spacing:.12em;
+  white-space:nowrap;
+  text-decoration:none;
+  color:var(--aqua);
+  border:1px solid rgba(191,233,245,.55);
+  background:rgba(191,233,245,.1);
+  padding:.72em 1.25em;
+  transition:.24s;
+}
+.annex .go:hover{
+  background:rgba(191,233,245,.2);
+  box-shadow:0 0 26px -6px rgba(120,215,255,.7);
+}
+.annex .go:focus-visible{outline:2px solid var(--aqua);outline-offset:3px}
+@media (max-width:720px){
+  .annex{grid-template-columns:1fr}
+  .annex .go{justify-self:start}
+}
+
+/* 来館案内 */
+.guide{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(240px,1fr));
+  gap:0 clamp(1.6rem,3vw,3rem);
+  margin:0;
+  border-top:1px solid var(--panel-line);
+}
+.guide div{
+  padding-block:1rem;
+  border-bottom:1px solid var(--panel-line-soft);
+  display:flex;
+  justify-content:space-between;
+  gap:1rem;
+  align-items:baseline;
+}
+.guide dt{font-size:0.74rem;letter-spacing:0.12em;color:var(--text-dim);white-space:nowrap}
+.guide dd{margin:0;font-family:var(--font-display);font-size:0.93rem;text-align:right}
+
+footer{
+  margin-top:var(--gap);
+  padding-block:clamp(2rem,4vw,3.4rem) clamp(2.6rem,5vw,4.5rem);
+  font-size:0.76rem;
+  color:var(--text-dim);
+  line-height:2;
+  border-top:1px solid var(--panel-line);
+  text-shadow:0 1px 12px rgba(2,10,18,1);
+}
+footer .rule{
+  display:flex;
+  justify-content:space-between;
+  gap:1rem 2rem;
+  flex-wrap:wrap;
+  align-items:baseline;
+}
+footer .name{font-family:var(--font-display);font-size:1rem;color:var(--text);letter-spacing:0.06em}
+footer p{margin:1rem 0 0;max-width:40em}
+
+/* 拡大 */
+.lb{
+  position:fixed;
+  inset:0;
+  z-index:50;
+  background:rgba(2,10,18,.96);
+  display:grid;
+  place-items:center;
+  padding:clamp(1rem,4vw,3rem);
+  border:0;
+  width:100%;
+  height:100%;
+}
+.lb[hidden]{display:none}
+.lb img{
+  max-width:100%;
+  max-height:88vh;
+  object-fit:contain;
+  box-shadow:0 0 90px -20px rgba(120,215,255,.35), 0 30px 80px -30px #000;
+}
+.lb .close{
+  position:absolute;
+  top:clamp(0.8rem,2.5vw,1.6rem);
+  right:clamp(0.8rem,2.5vw,1.6rem);
+  background:none;
+  border:1px solid rgba(200,245,255,.5);
+  color:var(--text);
+  font-family:var(--font-body);
+  font-size:0.74rem;
+  letter-spacing:0.2em;
+  padding:0.55em 1.1em;
+  cursor:pointer;
+}
+.lb .close:focus-visible{outline:2px solid var(--aqua);outline-offset:3px}
+
+/* 動き */
+@media (prefers-reduced-motion: no-preference){
+  .js .rise{
+    opacity:0;
+    transform:translateY(18px);
+    transition:opacity 1s cubic-bezier(.22,.7,.2,1), transform 1s cubic-bezier(.22,.7,.2,1);
+  }
+  .js .rise.in{opacity:1;transform:none}
+  .frame button{transition:transform .6s cubic-bezier(.22,.7,.2,1)}
+  .frame button:hover{transform:scale(1.012)}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .tank-photo,.shimmer,.rays,.motes i,.bubbles i,.jelly,.jelly .body,.tents i{animation:none !important}
+  .motes,.bubbles{display:none}
+}
+
+@media (max-width:820px){
+  .work,
+  .work:nth-of-type(2){grid-template-columns:1fr;align-items:start}
+  .work:nth-of-type(2) .frame{order:0}
+  .work:nth-of-type(2) .plate{order:1}
+  .room-note{margin-left:0}
+  .greeting .drop{font-size:2.5em}
+  .tank-photo{inset:-14%}
+  .jellies{inset:-14%}
+}
+@media (max-width:560px){
+  .hero{min-height:auto}
+  .shimmer.a{opacity:.18}
+  .shimmer.b{opacity:.14}
+}
+
+@media print{
+  body{background:#fff;color:#111}
+  .tank,.lb,.bubbles,.motes{display:none !important}
+  .glass,.work,.slot,.annex{background:#fff;backdrop-filter:none;border-color:#ccc;box-shadow:none}
+  h1,h2,.plate h3,footer .name,.caption,.spec dd,.guide dd,.annex h3{color:#111;text-shadow:none}
+  .spec dt,.hero-meta,footer,.room-note,.slot-note{color:#333;text-shadow:none}
+  .plate-no,.room-no,.eyebrow,.thesis em,.annex .go{color:#555;text-shadow:none}
+}
+@page{size:A4;margin:16mm}
+</style>
+</head>
+<body>
+
+<div class="tank" aria-hidden="true">
+  <div class="tank-photo"></div>
+  <div class="shimmer a"></div>
+  <div class="shimmer b"></div>
+  <div class="jellies">
+      <div class="jelly j0" style="--x:15%;--y:16%;--w:224px;--bl:7.0px;--op:0.40;--dur:70s;--pdur:5.6s">
+        <div class="body">
+          <div class="bell"></div>
+          <div class="tents"><i style="--l:5%;--len:101px;--sd:4.41s;--dl:0.14s"></i><i style="--l:19%;--len:139px;--sd:3.35s;--dl:0.64s"></i><i style="--l:33%;--len:109px;--sd:3.03s;--dl:0.33s"></i><i style="--l:47%;--len:120px;--sd:2.83s;--dl:1.05s"></i><i style="--l:61%;--len:67px;--sd:2.99s;--dl:1.67s"></i><i style="--l:75%;--len:127px;--sd:3.56s;--dl:0.87s"></i><i style="--l:89%;--len:119px;--sd:3.45s;--dl:0.1s"></i></div>
+        </div>
+      </div>
+      <div class="jelly j1" style="--x:63%;--y:33%;--w:148px;--bl:4.0px;--op:0.34;--dur:84s;--pdur:4.6s">
+        <div class="body">
+          <div class="bell"></div>
+          <div class="tents"><i style="--l:5%;--len:68px;--sd:3.86s;--dl:1.12s"></i><i style="--l:19%;--len:143px;--sd:3.19s;--dl:1.25s"></i><i style="--l:33%;--len:136px;--sd:4.17s;--dl:0.63s"></i><i style="--l:47%;--len:137px;--sd:3.31s;--dl:1.66s"></i><i style="--l:61%;--len:137px;--sd:2.95s;--dl:0.81s"></i><i style="--l:75%;--len:125px;--sd:3.86s;--dl:0.76s"></i><i style="--l:89%;--len:146px;--sd:3.09s;--dl:1.36s"></i></div>
+        </div>
+      </div>
+      <div class="jelly j2" style="--x:36%;--y:61%;--w:186px;--bl:5.0px;--op:0.28;--dur:96s;--pdur:5.0s">
+        <div class="body">
+          <div class="bell"></div>
+          <div class="tents"><i style="--l:5%;--len:132px;--sd:3.38s;--dl:1.39s"></i><i style="--l:19%;--len:89px;--sd:3.85s;--dl:0.14s"></i><i style="--l:33%;--len:118px;--sd:2.87s;--dl:0.47s"></i><i style="--l:47%;--len:137px;--sd:3.31s;--dl:1.0s"></i><i style="--l:61%;--len:77px;--sd:3.47s;--dl:0.49s"></i><i style="--l:75%;--len:103px;--sd:4.41s;--dl:0.77s"></i><i style="--l:89%;--len:91px;--sd:3.27s;--dl:0.18s"></i></div>
+        </div>
+      </div>
+      <div class="jelly j3" style="--x:74%;--y:73%;--w:104px;--bl:2.0px;--op:0.20;--dur:78s;--pdur:4.2s">
+        <div class="body">
+          <div class="bell"></div>
+          <div class="tents"><i style="--l:5%;--len:79px;--sd:4.07s;--dl:1.41s"></i><i style="--l:19%;--len:94px;--sd:3.39s;--dl:0.24s"></i><i style="--l:33%;--len:139px;--sd:2.98s;--dl:0.65s"></i><i style="--l:47%;--len:121px;--sd:4.56s;--dl:0.1s"></i><i style="--l:61%;--len:117px;--sd:3.51s;--dl:0.28s"></i><i style="--l:75%;--len:92px;--sd:4.04s;--dl:1.66s"></i><i style="--l:89%;--len:71px;--sd:3.77s;--dl:1.68s"></i></div>
+        </div>
+      </div>
+  </div>
+  <div class="rays"></div>
+  <div class="rays two"></div>
+  <div class="bubbles">
+        <i style="--l:45.33%;--s:4px;--d:29s;--dl:14s;--dx:31px;--o:0.45"></i>
+        <i style="--l:19.61%;--s:6px;--d:31s;--dl:15s;--dx:-11px;--o:0.17"></i>
+        <i style="--l:30.73%;--s:2px;--d:32s;--dl:22s;--dx:-29px;--o:0.35"></i>
+        <i style="--l:39.82%;--s:3px;--d:20s;--dl:19s;--dx:-33px;--o:0.44"></i>
+        <i style="--l:7.19%;--s:2px;--d:21s;--dl:7s;--dx:-31px;--o:0.42"></i>
+        <i style="--l:32.98%;--s:4px;--d:21s;--dl:16s;--dx:-5px;--o:0.37"></i>
+        <i style="--l:49.98%;--s:5px;--d:17s;--dl:14s;--dx:1px;--o:0.29"></i>
+        <i style="--l:55.02%;--s:6px;--d:17s;--dl:22s;--dx:-2px;--o:0.25"></i>
+        <i style="--l:23.51%;--s:3px;--d:15s;--dl:2s;--dx:-21px;--o:0.28"></i>
+        <i style="--l:83.97%;--s:3px;--d:17s;--dl:0s;--dx:-34px;--o:0.22"></i>
+        <i style="--l:91.85%;--s:2px;--d:30s;--dl:12s;--dx:16px;--o:0.29"></i>
+        <i style="--l:56.49%;--s:2px;--d:23s;--dl:10s;--dx:-23px;--o:0.25"></i>
+        <i style="--l:2.48%;--s:3px;--d:18s;--dl:4s;--dx:-3px;--o:0.39"></i>
+        <i style="--l:2.07%;--s:3px;--d:30s;--dl:5s;--dx:-10px;--o:0.3"></i>
+        <i style="--l:19.69%;--s:5px;--d:19s;--dl:13s;--dx:15px;--o:0.18"></i>
+        <i style="--l:42.23%;--s:2px;--d:15s;--dl:8s;--dx:4px;--o:0.5"></i>
+        <i style="--l:2.92%;--s:2px;--d:27s;--dl:19s;--dx:-22px;--o:0.16"></i>
+        <i style="--l:15.34%;--s:3px;--d:23s;--dl:0s;--dx:8px;--o:0.44"></i>
+        <i style="--l:38.84%;--s:2px;--d:17s;--dl:6s;--dx:-3px;--o:0.15"></i>
+        <i style="--l:37.13%;--s:4px;--d:29s;--dl:4s;--dx:27px;--o:0.44"></i>
+        <i style="--l:14.3%;--s:3px;--d:20s;--dl:20s;--dx:-15px;--o:0.25"></i>
+        <i style="--l:23.38%;--s:4px;--d:22s;--dl:23s;--dx:-10px;--o:0.2"></i>
+        <i style="--l:62.64%;--s:4px;--d:21s;--dl:21s;--dx:15px;--o:0.46"></i>
+        <i style="--l:60.15%;--s:3px;--d:16s;--dl:3s;--dx:-21px;--o:0.15"></i>
+        <i style="--l:95.34%;--s:2px;--d:27s;--dl:8s;--dx:19px;--o:0.44"></i>
+        <i style="--l:59.45%;--s:3px;--d:31s;--dl:5s;--dx:-26px;--o:0.19"></i>
+  </div>
+  <div class="scrim"></div>
+</div>
+
+<div class="wrap">
+
+<header class="hero shell">
+  <p class="eyebrow">Private Museum / Aquarium Wing</p>
+  <h1>私設 自分博物館
+    <span class="small">SNSに出せない作品の収蔵庫</span>
+  </h1>
+  <p class="thesis">当館は、<em>SNSに放流すると頭がおかしい人に見える</em>作品だけを収蔵しています。</p>
+  <div class="hero-meta">
+    <span><b>入館料</b> 無料</span>
+    <span><b>予約</b> 不要</span>
+    <span><b>撮影</b> 可</span>
+    <span><b>背景</b> 実写の水槽＋共生クラゲ</span>
+  </div>
+</header>
+
+<main>
+
+  <section class="room shell" aria-labelledby="greet-h">
+    <div class="room-head">
+      <span class="room-no">序</span>
+      <h2 id="greet-h">館長あいさつ</h2>
+      <span class="room-note">Curator's Note</span>
+    </div>
+    <div class="glass greeting narrow">
+      <p class="lead"><span class="drop">作</span>ったものの置き場所が、どこにもなかった。</p>
+      <p>発表するにはあまりに個人的で、捨てるには惜しく、タイムラインに流すと「この人大丈夫か」というご心配を周囲に強いてしまう。そういう作品が、世の中には一定数あります。</p>
+      <p>当館はそれを、笑われるためでも自慢するためでもなく、ただ<b>展示するため</b>に建てた小さな施設です。館長はわたくし一人、学芸員もわたくし一人、来館者が笑っても、それは仕様でございます。</p>
+      <p>なお当館は、作品を「良い」とも「悪い」とも申しません。判断は来館者にお任せします。知らんけど。</p>
+      <p>なお背景は水槽ですが、展示室でございます。クラゲは展示物ではございません。勝手に泳いでおります。なお、数が合わないことがございますが、増えてはおりません。</p>
+      <div class="sign">
+        <span>館長 兼 学芸員 兼 警備員 兼 給餌係</span>
+        <span>入館はいつでもどうぞ</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="room shell" aria-labelledby="ex-h">
+    <div class="room-head">
+      <span class="room-no">第1展示室</span>
+      <h2 id="ex-h">常設展 ─ 猫と、その周辺</h2>
+      <span class="room-note">全2点／撮影可</span>
+    </div>
+
+    <article class="work rise">
+      <figure class="frame">
+        <button type="button" data-full aria-label="作品を拡大して見る：Shape &amp; Depiction">
+          <img src="assets/art1.jpg" alt="二段組のポスター風画面に、虹色の瞳を持つ猫の顔が描かれた作品。周囲に意味不明の擬似文字が並ぶ。" width="1024" height="1024" loading="eager" decoding="async">
+        </button>
+      </figure>
+      <div class="plate">
+        <p class="plate-no">JM-001</p>
+        <h3>Shape &amp; Depiction</h3>
+        <p class="sub">形状と描写</p>
+        <dl class="spec">
+          <dt>制作年</dt><dd>制作年不詳</dd>
+          <dt>技法</dt><dd>デジタル</dd>
+          <dt>寸法</dt><dd>1024 × 1024 px</dd>
+          <dt>分類</dt><dd>猫／ポスター風</dd>
+        </dl>
+        <p class="caption">上部に英語らしき文字、下部に二匹目。ただし書かれている内容は読めない。読めないのに「解説が書いてある」という顔をしているのが本作の要で、要するに中身より佇まいで押し切るタイプの作品である。虹色の瞳だけが妙に真剣。</p>
+      </div>
+    </article>
+
+    <article class="work rise">
+      <figure class="frame">
+        <button type="button" data-full aria-label="作品を拡大して見る：無題（王冠の猫）">
+          <img src="assets/art2.jpg" alt="クレヨンとコラージュで描かれた猫の顔。三日月と金の王冠、渦巻く片目、貼り付けられた星とハート。" width="1200" height="1200" loading="lazy" decoding="async">
+        </button>
+      </figure>
+      <div class="plate">
+        <p class="plate-no">JM-002</p>
+        <h3>無題（王冠の猫）</h3>
+        <p class="sub">Untitled (Crowned Cat)</p>
+        <dl class="spec">
+          <dt>制作年</dt><dd>制作年不詳</dd>
+          <dt>技法</dt><dd>クレヨン・コラージュ</dd>
+          <dt>寸法</dt><dd>1200 × 1200 px</dd>
+          <dt>分類</dt><dd>猫／王族</dd>
+        </dl>
+        <p class="caption">左目は縦長の瞳孔、右目は渦。同じ顔の左右で世界の見え方が違う、という不穏な設定が特に説明なく置かれている。王冠は金色、月は三日月、貼られた星はひとつだけ立体。描き込みの勢いで鑑賞者を黙らせる、当館自慢の一点。</p>
+      </div>
+    </article>
+  </section>
+
+  <section class="room shell" aria-labelledby="store-h">
+    <div class="room-head">
+      <span class="room-no">収蔵庫</span>
+      <h2 id="store-h">まだ空いている額</h2>
+      <span class="room-note">非公開／順次公開</span>
+    </div>
+    <div class="store">
+      <div class="slot"><span class="n">JM-003</span><span class="t">未収蔵</span></div>
+      <div class="slot"><span class="n">JM-004</span><span class="t">未収蔵</span></div>
+      <div class="slot"><span class="n">JM-005</span><span class="t">未収蔵</span></div>
+      <div class="slot"><span class="n">JM-006</span><span class="t">未収蔵</span></div>
+    </div>
+    <p class="slot-note">額は空いたまま、いつでも待っています。作ったものは、出来の良し悪しに関係なくここに入ります。クラゲは入りません。</p>
+  </section>
+
+  <section class="room shell" aria-labelledby="annex-h">
+    <div class="room-head">
+      <span class="room-no">付属施設</span>
+      <h2 id="annex-h">創作研究所</h2>
+      <span class="room-note">Dialect Generator</span>
+    </div>
+    <div class="annex">
+      <div>
+        <h3>方言ジェネレーター</h3>
+        <p>標準語で書いた文章を、大阪弁・京都弁・神戸弁・名古屋弁・博多弁に変換する装置です。小説や漫画で方言キャラを書き分けたいときに、まず普通に書いて、あとでここに持ってくる。それだけで、その子の口調になります。当館の収蔵品ではございませんが、同じ建物に入っております。</p>
+      </div>
+      <a class="go" href="dialect.html">研究所に入る →</a>
+    </div>
+  </section>
+
+  <section class="room shell" aria-labelledby="guide-h">
+    <div class="room-head">
+      <span class="room-no">来館案内</span>
+      <h2 id="guide-h">館内のきまり</h2>
+    </div>
+    <dl class="guide">
+      <div><dt>入館料</dt><dd>無料</dd></div>
+      <div><dt>開館時間</dt><dd>見たいと思ったとき</dd></div>
+      <div><dt>予約</dt><dd>不要</dd></div>
+      <div><dt>撮影</dt><dd>可</dd></div>
+      <div><dt>水槽への餌やり</dt><dd>禁止</dd></div>
+      <div><dt>クラゲの数を数える</dt><dd>可（合わなくても問題なし）</dd></div>
+      <div><dt>作品の前で笑う</dt><dd>可</dd></div>
+      <div><dt>「大丈夫か」と心配する</dt><dd>可</dd></div>
+      <div><dt>拡散</dt><dd>任意</dd></div>
+    </dl>
+  </section>
+
+</main>
+
+<footer class="shell">
+  <div class="rule">
+    <span class="name">私設 自分博物館</span>
+    <span>水槽棟 併設</span>
+  </div>
+  <p>収蔵品はすべて、AIという名の共同制作者とわたくしの共作でございます。額縁を選んだのは本人です。外部からの評価は目的にしておりません。それでも覗いていってくれる人がいるなら、それが当館の存在理由です。</p>
+</footer>
+
+</div>
+
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="作品の拡大表示">
+  <button type="button" class="close" id="lbclose">閉じる ESC</button>
+  <img id="lbimg" src="" alt="">
+</div>
+
+<script>
+document.documentElement.classList.add('js');
+
+(function(){
+  var lb=document.getElementById('lb');
+  var lbimg=document.getElementById('lbimg');
+  var closeBtn=document.getElementById('lbclose');
+  var lastFocus=null;
+
+
+  function open(btn){
+    var img=btn.querySelector('img');
+    if(!img) return;
+    lastFocus=btn;
+    lbimg.src=img.src;
+    lbimg.alt=img.alt;
+    lb.hidden=false;
+    document.body.style.overflow='hidden';
+    closeBtn.focus();
+  }
+  function close(){
+    lb.hidden=true;
+    lbimg.src='';
+    document.body.style.overflow='';
+    if(lastFocus) lastFocus.focus();
+  }
+
+  document.querySelectorAll('[data-full]').forEach(function(btn){
+    btn.addEventListener('click',function(){ open(btn); });
+  });
+  closeBtn.addEventListener('click',close);
+  lb.addEventListener('click',function(e){ if(e.target===lb) close(); });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape' && !lb.hidden) close();
+  });
+})();
+
+(function(){
+  var items=document.querySelectorAll('.rise');
+  if(!('IntersectionObserver' in window)){
+    items.forEach(function(el){ el.classList.add('in'); });
+    return;
+  }
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+    });
+  },{rootMargin:'0px 0px -12% 0px',threshold:.08});
+  items.forEach(function(el){ io.observe(el); });
+})();
+</script>
+</body>
+</html>
