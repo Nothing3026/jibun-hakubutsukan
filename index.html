@@ -112,8 +112,6 @@ body{
   background:rgba(224,250,255,.9);
   box-shadow:0 0 10px 2px rgba(170,235,255,.55);
   opacity:0;
-  animation:float var(--d) ease-in-out infinite alternate;
-  animation-delay:var(--dl);
 }
 
 /* 泡 */
@@ -147,12 +145,9 @@ body{
   width:var(--w);
   opacity:var(--op);
   filter:blur(var(--bl));
-  animation:jdrift var(--dur) ease-in-out infinite alternate;
-  will-change:transform;
 }
 .jelly .body{
   position:relative;
-  animation:jpulse var(--pdur) ease-in-out infinite;
   transform-origin:50% 34%;
 }
 .bell{
@@ -208,8 +203,6 @@ body{
   border-radius:2px;
   background:linear-gradient(to bottom, rgba(238,250,255,.58), rgba(226,244,255,.18) 56%, transparent);
   transform-origin:top center;
-  animation:jsway var(--sd) ease-in-out infinite alternate;
-  animation-delay:var(--dl);
   filter:blur(.4px);
 }
 .tents i:nth-child(even){width:1px;opacity:.8}
