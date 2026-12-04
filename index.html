@@ -74,20 +74,17 @@ body{
   background-size:cover;
   background-position:50% 46%;
   mix-blend-mode:screen;
-  filter:blur(26px) saturate(130%);
-  will-change:transform;
+  filter:blur(18px) saturate(130%);
 }
 .shimmer.a{
   opacity:.26;
   -webkit-mask-image:radial-gradient(ellipse 34% 26% at 32% 28%, #000, transparent 72%);
   mask-image:radial-gradient(ellipse 34% 26% at 32% 28%, #000, transparent 72%);
-  animation:sweepA 38s ease-in-out infinite alternate;
 }
 .shimmer.b{
   opacity:.20;
   -webkit-mask-image:radial-gradient(ellipse 28% 22% at 68% 66%, #000, transparent 74%);
   mask-image:radial-gradient(ellipse 28% 22% at 68% 66%, #000, transparent 74%);
-  animation:sweepB 52s ease-in-out infinite alternate;
 }
 
 /* 水面から落ちる光の筋 */
@@ -98,14 +95,11 @@ body{
     rgba(170,235,255,.075) 0 1.5px,
     transparent 1.5px 84px);
   filter:blur(5px);
-  animation:raysway 40s ease-in-out infinite alternate;
 }
 .rays.two{
   background:repeating-linear-gradient(95deg,
     rgba(215,250,255,.05) 0 1px,
     transparent 1px 138px);
-  animation-duration:31s;
-  animation-direction:alternate-reverse;
 }
 
 /* 浮遊する光の粒 */
@@ -246,9 +240,9 @@ body{
 }
 
 @keyframes kenburns{
-  0%{transform:scale(1.04) translate3d(-1.2%, 1%, 0)}
-  50%{transform:scale(1.10) translate3d(.6%, -.6%, 0)}
-  100%{transform:scale(1.16) translate3d(2%, -2.2%, 0)}
+  0%{transform:scale(1.01) translate3d(-.4%, .3%, 0)}
+  50%{transform:scale(1.025) translate3d(.2%, -.2%, 0)}
+  100%{transform:scale(1.04) translate3d(.7%, -.7%, 0)}
 }
 @keyframes sweepA{
   0%{transform:translate3d(-3%, 2%, 0) scale(1)}
