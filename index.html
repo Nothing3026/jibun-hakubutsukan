@@ -30,16 +30,17 @@
 }
 
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;height:100%}
 body{
   margin:0;
+  height:100%;
   background:var(--room);
   color:var(--text);
   font-family:var(--font-body);
   font-size:var(--step-0);
   line-height:1.95;
   -webkit-font-smoothing:antialiased;
-  overflow-x:hidden;
+  overflow:hidden;
 }
 
 /* ================= 水槽（固定背景） ================= */
@@ -54,7 +55,7 @@ body{
     var(--room);
 }
 
-/* 写真本体：ゆっくり寄って引く */
+/* 写真本体：固定 */
 .tank-photo{
   position:absolute;
   inset:-8%;
@@ -260,7 +261,30 @@ body{
 }
 
 /* ================= 本文 ================= */
-.wrap{position:relative;z-index:1}
+/* 写真・光・クラゲは固定。動くのは泡だけ */
+.tank-photo,
+.shimmer,
+.rays,
+.motes,
+.motes i,
+.jellies,
+.jelly,
+.jelly .body,
+.bell,
+.tents,
+.tents i,
+.scrim{
+  animation:none !important;
+}
+.wrap{
+  position:fixed;
+  inset:0;
+  z-index:1;
+  overflow-x:hidden;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+}
 
 .shell{
   width:100%;
@@ -522,7 +546,7 @@ h2{
 /* 館内メニュー（三点リーダー） */
 .room{scroll-margin-top:1rem}
 @media (prefers-reduced-motion: no-preference){
-  html{scroll-behavior:smooth}
+  html, .wrap{scroll-behavior:smooth}
 }
 .menubtn{
   position:fixed;top:calc(.7rem + env(safe-area-inset-top));right:.8rem;z-index:60;
@@ -885,7 +909,6 @@ footer p{margin:1rem 0 0;max-width:40em}
   <div class="scrim"></div>
 </div>
 
-<div class="wrap">
 <button type="button" class="menubtn" id="menubtn" aria-haspopup="true" aria-expanded="false" aria-controls="menupanel" aria-label="館内メニューを開く">⋯</button>
 <div class="menupanel" id="menupanel" hidden role="menu" aria-label="館内メニュー">
   <p class="mp-title">館内メニュー</p>
@@ -897,6 +920,7 @@ footer p{margin:1rem 0 0;max-width:40em}
   <a href="#guide-h" role="menuitem">来館案内 ─ 館内のきまり</a>
 </div>
 
+<div class="wrap">
 
 <header class="hero shell">
   <p class="eyebrow">Private Museum / Aquarium Wing</p>
